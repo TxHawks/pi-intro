@@ -7,22 +7,9 @@
  */
 
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { getAgentDir } from '@earendil-works/pi-coding-agent'
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent'
 import { IntroHeader } from './header.ts'
-
-function findScript(): string {
-  if (process.env.PI_INTRO_SCRIPT) {
-    return process.env.PI_INTRO_SCRIPT
-  }
-  const userScript = join(getAgentDir(), 'intro.sh')
-  if (existsSync(userScript)) {
-    return userScript
-  }
-  return fileURLToPath(new URL('../animations/pi.sh', import.meta.url))
-}
+import { findScript } from './script.ts'
 
 export default function piIntro(pi: ExtensionAPI): void {
   let header: IntroHeader | undefined
@@ -31,7 +18,13 @@ export default function piIntro(pi: ExtensionAPI): void {
     if (ctx.mode !== 'tui') {
       return
     }
-    const script = findScript()
+    const { path: script, needsTrust } = findScript(ctx.cwd, ctx.isProjectTrusted())
+    if (needsTrust) {
+      ctx.ui.notify(
+        'This project has its own intro animation. To allow it, run /trust and then /reload.',
+        'info',
+      )
+    }
     if (!existsSync(script)) {
       ctx.ui.notify(`Intro animation: ${script} not found`, 'warning')
       return

@@ -14,8 +14,15 @@ pi install git:github.com/TxHawks/pi-intro
 
 ## Use your own animation
 
-Save it as `~/.pi/agent/intro.sh`, or set `PI_INTRO_SCRIPT` to its path. Without either, you get a
-color wave running across the pi logo ([`animations/pi.sh`](animations/pi.sh)).
+The first of these that exists is used:
+
+1. `$PI_INTRO_SCRIPT`, the path of a script
+2. `.pi/agent/intro.sh` in the folder you start pi in, for a single project
+3. `~/.pi/agent/intro.sh`, for all projects
+4. [`animations/pi.sh`](animations/pi.sh), a color wave running across the pi logo
+
+A project's script only runs if you trust the project, so a repo you just cloned can't run code when
+you open pi in it. If pi hasn't asked you yet, run `/trust` and then `/reload`.
 
 - The script can loop forever or exit. If it exits, it is started again.
 - Colors, clearing the screen and moving the cursor all work.
