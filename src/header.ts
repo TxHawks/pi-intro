@@ -5,6 +5,7 @@ import { keyHint, keyText, rawKeyHint, VERSION } from '@earendil-works/pi-coding
 import type { Theme } from '@earendil-works/pi-coding-agent'
 import { Text, truncateToWidth } from '@earendil-works/pi-tui'
 import type { Component, TUI } from '@earendil-works/pi-tui'
+import { collapseDetails } from './details.ts'
 import { Screen } from './screen.ts'
 
 /** Height of the screen the script sees ($LINES). Taller output scrolls. */
@@ -40,15 +41,21 @@ export class IntroHeader implements Component {
   private resumeTimer: NodeJS.Timeout | undefined
   private expanded = false
   private info: { width: number; lines: ReadonlyArray<string> } | undefined
-  private disposed = false
+  private stopped = false
+  private restoreDetails = (): void => {}
 
   constructor(tui: TUI, theme: Theme, script: string, onError: (message: string) => void) {
     this.tui = tui
     this.theme = theme
     this.script = script
     this.onError = onError
-    process.once('exit', this.dispose)
+    process.once('exit', this.stop)
     this.play()
+  }
+
+  /** Call this once the header is part of pi's UI. */
+  collapseDetails(): void {
+    this.restoreDetails = collapseDetails(this.tui, this, () => this.expanded)
   }
 
   render(width: number): Array<string> {
@@ -75,12 +82,19 @@ export class IntroHeader implements Component {
     this.info = undefined
   }
 
-  readonly dispose = (): void => {
-    if (this.disposed) {
+  /** Called by pi when the header is replaced. */
+  dispose(): void {
+    this.stop()
+    this.restoreDetails()
+  }
+
+  /** Stops the animation, but leaves the header as it is. */
+  readonly stop = (): void => {
+    if (this.stopped) {
       return
     }
-    this.disposed = true
-    process.removeListener('exit', this.dispose)
+    this.stopped = true
+    process.removeListener('exit', this.stop)
     clearTimeout(this.frameTimer)
     clearTimeout(this.resumeTimer)
     this.child?.kill('SIGKILL')
@@ -99,7 +113,7 @@ export class IntroHeader implements Component {
     this.child = child
     child.stdin.on('error', () => {})
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
-      if (this.disposed) {
+      if (this.stopped) {
         return
       }
       hasOutput = true
@@ -112,13 +126,13 @@ export class IntroHeader implements Component {
       }
     })
     child.on('error', (error) => {
-      if (!this.disposed) {
+      if (!this.stopped) {
         this.onError(`Intro animation failed to start: ${error.message}`)
       }
     })
     child.on('close', (code) => {
       this.child = undefined
-      if (this.disposed) {
+      if (this.stopped) {
         return
       }
       if (!hasOutput) {
@@ -194,12 +208,8 @@ export class IntroHeader implements Component {
     }
     const { theme } = this
     const title = `${theme.bold(theme.fg('accent', 'pi'))} ${theme.fg('dim', `v${VERSION}`)}`
-    const about = theme.fg(
-      'dim',
-      'Pi can explain its own features and look up its docs. Ask it how to use or extend Pi.',
-    )
     const body = this.expanded ? this.expandedHints() : this.compactHints()
-    const lines = new Text(`${title}\n${body}\n\n${about}`, 1, 0).render(width)
+    const lines = new Text(`${title}\n${body}`, 1, 0).render(width)
     this.info = { width, lines }
     return lines
   }

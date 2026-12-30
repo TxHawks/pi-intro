@@ -3,7 +3,7 @@
  *
  * pi owns the terminal, so the script draws into a small in-memory screen instead, and the header
  * renders that screen. Model scope, skills, extensions etc. are separate pi components below the
- * header and are not touched.
+ * header. They are hidden until the user expands them.
  */
 
 import { existsSync } from 'node:fs'
@@ -33,7 +33,8 @@ export default function piIntro(pi: ExtensionAPI): void {
       header = new IntroHeader(tui, theme, script, (message) => ctx.ui.notify(message, 'warning'))
       return header
     })
+    header?.collapseDetails()
   })
 
-  pi.on('session_shutdown', () => header?.dispose())
+  pi.on('session_shutdown', () => header?.stop())
 }

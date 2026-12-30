@@ -3,8 +3,9 @@
 A [pi](https://pi.dev) extension that loops an ASCII animation above pi's startup header. The
 animation is a plain bash script, so you can use your own.
 
-The version, key hints, model scope, skills and extensions still show below it, and still expand
-with `ctrl+o`.
+Below it are the version and key hints. To save space, the model scope and the loaded context files,
+skills, prompts and extensions only show when you expand them with `ctrl+o`. Warnings about them
+always show.
 
 ## Install
 
@@ -41,6 +42,9 @@ because changing them would make pi redraw the whole terminal.
 
 - pi can only replace its header as a whole, so the version and key hints are a copy of pi's own.
   They may lag behind when pi changes them.
+- pi has no API for hiding what it lists below the header, so that relies on pi's internals. If they
+  change, the lists show all the time again.
+- In regular mode, pi prints the model scope before it loads extensions, so it always shows.
 - Only one extension can set the header. If you have another one that does, the last one to load wins.
 
 ## Development
